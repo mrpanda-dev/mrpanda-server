@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zynn.mrpanda.dao.mapper.CommtyGroupMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.zynn.mrpanda.model.entity.CommtyGroup">
+        <id column="id" property="id" />
+        <result column="name" property="name" />
+        <result column="group_type" property="groupType" />
+        <result column="owner_id" property="ownerId" />
+        <result column="notice" property="notice" />
+        <result column="status" property="status" />
+        <result column="create_time" property="createTime" />
+        <result column="update_time" property="updateTime" />
+    </resultMap>
+
+    <!-- 主表名 -->
+    <sql id="Table_Name">
+       zynn_commty_group
+    </sql>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, name, group_type, owner_id, notice, status, create_time, update_time
+    </sql>
+
+    <select id="queryWorldList" resultType="com.zynn.mrpanda.model.dto.CommtyGroupDTO">
+        SELECT b.* FROM (
+            SELECT g.id,IFNULL(gm.notes,g.`name`) as name,
+                (SELECT COUNT(1) FROM zynn_commty_group_members WHERE group_id = g.id AND join_type=1) AS groupUserNum,
+                g.group_type as groupType
+            FROM zynn_commty_group g
+            LEFT JOIN
+            (SELECT group_id,join_type,notes FROM zynn_commty_group_members WHERE account_id=#{accountId}) AS gm ON g.id=gm.group_id
+                WHERE g.status=1 AND (gm.join_type in (1,2) OR ISNULL(gm.group_id))
+        ) b WHERE b.groupType =0 OR b.groupUserNum &lt; 3000
+        ORDER BY b.groupUserNum desc LIMIT 0,#{pageSize}
+
+    </select>
+
+    <select id="queryGroupList" resultType="com.zynn.mrpanda.model.dto.CommtyGroupDTO">
+        SELECT b.* FROM (
+            SELECT g.id,IFNULL(gm.notes,g.`name`) as name,
+                (SELECT COUNT(1) FROM zynn_commty_group_members WHERE group_id = g.id AND join_type=1) AS groupUserNum,
+                g.group_type as groupType
+            FROM zynn_commty_group g
+            LEFT JOIN
+            (SELECT group_id,join_type,notes FROM zynn_commty_group_members WHERE account_id=#{accountId}) AS gm ON g.id=gm.group_id
+                WHERE g.status=1 AND (gm.join_type in (1,2) OR ISNULL(gm.group_id))
+        ) b WHERE b.groupType =#{param.groupType} and b.groupUserNum &lt; 3000
+        <where>
+            <if test="param.name != null and param.name != ''">
+                b.name LIKE CONCAT('%',#{param.name},'%')
+            </if>
+        </where>
+        ORDER BY b.groupUserNum desc LIMIT ${param.pageSize*(param.pageNum-1)},#{param.pageSize}
+
+    </select>
+
+    <select id="queryOfficialList" resultType="com.zynn.mrpanda.model.dto.CommtyGroupDTO">
+        SELECT
+            g.id AS id,
+            g.name AS name,
+            g.group_type AS groupType,
+            (SELECT COUNT(1) FROM zynn_commty_group_members WHERE group_id = g.id AND join_type=1) AS groupUserNum
+        FROM zynn_commty_group g
+        WHERE g.group_type = 0 AND g.`status`=1;
+
+    </select>
+    <select id="queryJoinedGroupList" resultType="com.zynn.mrpanda.model.entity.CommtyGroup"
+            parameterType="java.lang.Long">
+        SELECT g.id,IFNULL(gm.notes,g.name) AS name,g.group_type as groupType,g.owner_id as ownerId
+        FROM zynn_commty_group g
+        inner JOIN zynn_commty_group_members gm ON gm.group_id=g.id
+        WHERE gm.account_id=#{accountId} AND gm.join_type=1 and g.status = 1
+    </select>
+    <select id="queryAddrBookGroupList" resultType="com.zynn.mrpanda.model.entity.CommtyGroup">
+        SELECT g.id,IFNULL(gm.notes,g.`name`) AS `name`,g.group_type AS groupType,g.owner_id AS ownerId,g.`status`
+        FROM zynn_commty_group g
+                 LEFT JOIN zynn_commty_group_members gm ON g.id=gm.group_id AND gm.account_id=#{accountId}
+        WHERE g.id IN(
+            <foreach collection="groupIds" item="groupId" separator=",">
+                #{groupId}
+            </foreach>
+            )
+    </select>
+    <select id="searchListPage" resultType="com.zynn.mrpanda.model.dto.CommtyGroupDTO">
+        SELECT b.* FROM (
+        SELECT g.id,IFNULL(gm.notes,g.name) AS name,
+        (SELECT COUNT(1) FROM zynn_commty_group_members WHERE group_id = g.id AND join_type=1) AS groupUserNum,
+        g.group_type as groupType
+        FROM zynn_commty_group g
+        LEFT JOIN
+        (SELECT group_id,join_type,notes FROM zynn_commty_group_members WHERE account_id=#{accountId}) AS gm ON g.id=gm.group_id
+        WHERE g.status=1 AND (gm.join_type in (1,2) OR ISNULL(gm.group_id))
+        ) b
+        <where>
+            <if test="param.name != null and param.name != ''">
+                b.name LIKE CONCAT('%',#{param.name},'%')
+            </if>
+        </where>
+        ORDER BY b.groupUserNum desc LIMIT ${param.pageSize*(param.pageNum-1)},#{param.pageSize}
+    </select>
+
+</mapper>

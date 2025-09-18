@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 2.2//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zynn.mrpanda.dao.mapper.ActivityAreaMapper">
+
+
+    <!-- 查询最近结束的游戏轮次并返回需要处理的区域ID和轮次信息 -->
+    <select id="selectAndProcessCurrentRoundArea" resultType="com.zynn.mrpanda.model.vo.RoundAreaVO">
+        SELECT
+            CAST(SUBSTRING_INDEX(grc.area_ids, ',', 1) AS UNSIGNED) as killAreaId,
+            grc.game_round,
+            grc.session_id,
+            grc.round_start_time,
+            grc.round_end_time,
+            grc.eliminated_area_number,
+            aa.floor_num
+        FROM zynn_game_round_config grc
+                 INNER JOIN zynn_activity_area aa ON aa.id = CAST(SUBSTRING_INDEX(grc.area_ids, ',', 1) AS UNSIGNED)
+        WHERE grc.round_end_time &lt; NOW()
+          AND grc.area_ids IS NOT NULL
+          AND grc.area_ids != ''
+        ORDER BY grc.round_end_time DESC
+            LIMIT 1
+    </select>
+    <select id="selectMaxRoundBySessionId" resultType="java.lang.Integer">
+        SELECT MAX(game_round)
+        FROM zynn_game_round_config
+        WHERE session_id = #{sessionId}
+    </select>
+    <select id="selectAreaList" resultType="com.zynn.mrpanda.model.vo.activity.ActivityAreaVO">
+        SELECT
+            aa.id,
+            aa.name,
+            aa.address,
+            aa.longitude,
+            aa.latitude,
+            aa.radius,
+            aa.floor_num as floorNum,
+            aa.area_code,
+            COUNT(uarr.id) as isRepair
+        FROM zynn_activity_area aa
+                 LEFT JOIN zynn_activity_user_round_record uarr ON aa.id = uarr.area_id
+            AND uarr.session_id = #{sessionId}
+            AND uarr.is_deleted = 0
+            and uarr.user_id = #{userId}
+        WHERE aa.is_deleted = 0
+        GROUP BY aa.id
+        ORDER BY aa.id
+    </select>
+</mapper>

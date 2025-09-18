@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zynn.mrpanda.dao.mapper.CommtyGroupMembersMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.zynn.mrpanda.model.entity.CommtyGroupMembers">
+        <id column="id" property="id" />
+        <result column="group_id" property="groupId" />
+        <result column="account_id" property="accountId" />
+        <result column="user_type" property="userType" />
+        <result column="join_type" property="joinType" />
+        <result column="dont_disturb" property="dontDisturb" />
+        <result column="is_top" property="isTop" />
+        <result column="save_addr_list" property="saveAddrList" />
+        <result column="notes" property="notes" />
+    </resultMap>
+
+    <!-- 主表名 -->
+    <sql id="Table_Name">
+       zynn_commty_group_members
+    </sql>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, group_id, account_id, user_type, join_type, dont_disturb, is_top, save_addr_list,notes
+    </sql>
+    <insert id="saveOrUpdateJoinMembersBatch" parameterType="java.util.List">
+        insert into zynn_commty_group_members(group_id, account_id, user_type, join_type, dont_disturb, is_top, save_addr_list, join_time)
+        values
+        <foreach collection="joinMembers" item="member" separator=",">
+            (#{member.groupId}, #{member.accountId}, #{member.userType},#{member.joinType},#{member.dontDisturb},#{member.isTop},#{member.saveAddrList},#{member.joinTime})
+        </foreach>
+        on duplicate key
+        update join_type=values(join_type), dont_disturb=values(dont_disturb), is_top=values(is_top), save_addr_list=values(save_addr_list), join_time=values(join_time);
+    </insert>
+    <select id="groupMemberList" resultType="com.zynn.mrpanda.model.dto.CommtyGroupMembersDTO">
+        SELECT f.server_path AS fileUrl,IFNULL(cf.nick_name,u.nick_name) AS nickName,u.nick_name as userName,gm.account_id AS accountId,gm.user_type AS userType
+        FROM zynn_commty_group_members gm
+                 LEFT JOIN zynn_user u ON gm.account_id=u.account_id
+                 LEFT JOIN zynn_commty_friendship cf ON cf.target_id=gm.account_id AND cf.from_id=#{accountId}
+                 LEFT JOIN zynn_file_0 f ON u.avatar_file_id = f.id
+        WHERE gm.group_id=#{groupId} AND gm.join_type=1 order by gm.user_type, gm.join_time,gm.id
+    </select>
+    <select id="queryGroupNoJoinedMemberList" resultType="com.zynn.mrpanda.model.dto.CommtyGroupMembersDTO">
+        SELECT f.server_path AS fileUrl,cf.target_id AS accountId,IFNULL(cf.nick_name,u.nick_name) AS nickName,u.nick_name as userName, gm.join_type
+        FROM zynn_commty_friendship cf
+                 LEFT JOIN zynn_commty_group_members gm ON cf.target_id=gm.account_id AND gm.group_id=#{groupId}
+                 LEFT JOIN zynn_user u ON cf.target_id=u.account_id
+                 LEFT JOIN zynn_file_0 f ON u.avatar_file_id = f.id
+        WHERE cf.from_id=#{accountId}
+
+    </select>
+    <select id="queryUserByName" resultType="com.zynn.mrpanda.model.vo.CommtySearchGroupUser">
+        SELECT a.*
+        FROM (
+                 SELECT gm.group_id as groupId,IFNULL(c.nick_name,u.nick_name) AS containUser
+                 FROM zynn_commty_group_members gm
+                          LEFT JOIN zynn_user u ON gm.account_id = u.account_id
+                          LEFT JOIN (SELECT cf.target_id,cf.nick_name FROM zynn_commty_friendship cf WHERE cf.from_id=#{currentUserId}) c ON c.target_id=gm.account_id
+                 WHERE gm.join_type=1 AND gm.group_id IN(
+            <foreach collection="groupIds" item="groupId" separator=",">
+                     #{groupId}
+            </foreach>
+              )
+             ) a
+        WHERE  a.containUser LIKE CONCAT('%',#{userName},'%') GROUP BY a.groupId
+    </select>
+
+    <select id="searchGroupByGroupIds" resultType="com.zynn.mrpanda.model.vo.CommtyGroupVO">
+        SELECT g.id AS groupId,IFNULL(gm.notes,g.`name`) AS groupName,g.group_type AS groupType,g.status,
+               (SELECT COUNT(*) FROM zynn_commty_group_members WHERE group_id = g.id AND join_type=1) AS groupUserNum
+        FROM zynn_commty_group g
+                 LEFT JOIN zynn_commty_group_members gm ON g.id=gm.group_id AND gm.account_id=#{currentUserId}
+        WHERE g.id IN (
+        <foreach collection="groupIds" item="groupId" separator=",">
+            #{groupId}
+        </foreach>
+            )
+    </select>
+
+</mapper>

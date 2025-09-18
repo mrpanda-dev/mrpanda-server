@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 2.2//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zynn.mrpanda.dao.mapper.FileConsoleMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.zynn.mrpanda.model.entity.FileConsole">
+        <id column="id" property="id" />
+        <result column="file_table_name" property="fileTableName" />
+        <result column="lower_limit" property="lowerLimit" />
+        <result column="upper_limit" property="upperLimit" />
+    </resultMap>
+
+    <!-- 主表名 -->
+    <sql id="Table_Name">
+       zynn_file_console
+    </sql>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, file_table_name, lower_limit, upper_limit
+    </sql>
+
+</mapper>

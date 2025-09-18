@@ -1,0 +1,51 @@
+package ${cfg.paramPackage};
+
+## 引入公共资源
+#parse("templates/common.vm")
+#if(${entityLombokModel})
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+#if(${chainModel})
+import lombok.experimental.Accessors;
+#end
+import lombok.NoArgsConstructor;
+import lombok.AllArgsConstructor;
+import ${cfg.basePackage}.model.param.PageOrderParam;
+#end
+## 引入导包宏
+#set($ignoreFieldList = [] )
+#importEntityPackage($ignoreFieldList)
+
+/**
+ * @author ${author}
+ * @date ${date}
+ */
+#if(${entityLombokModel})
+@Data
+#if(${superEntityClass})
+@EqualsAndHashCode(callSuper = true)
+#else
+@EqualsAndHashCode(callSuper = false)
+#end
+#if(${chainModel})
+@Accessors(chain = true)
+#end
+#end
+@AllArgsConstructor
+@NoArgsConstructor
+public class ${entity}ListPageParam extends PageOrderParam {
+## ----------  BEGIN 字段循环遍历  ----------
+#foreach($field in ${table.fields})
+    #if(${ignoreFieldList.contains($field.propertyName)})
+        ## 如果是忽略字段什么都不干
+    #else
+    #if("$!field.comment" != "")
+    /**
+     * ${field.comment}
+     */
+    #end
+    private ${field.propertyType} ${field.propertyName};
+    #end
+#end
+##
+}

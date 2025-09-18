@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zynn.mrpanda.dao.mapper.UserCouponMapper">
+
+    <!-- 查询用户可用优惠券列表（已聚合） -->
+    <select id="selectAvailableCoupons" resultType="com.zynn.mrpanda.model.vo.AvailableCouponVO">
+        SELECT
+            c.id as couponId,
+            c.coupon_name as couponName,
+            c.coupon_type as couponType,
+            c.coupon_value as couponValue,
+            COUNT(uc.id) as availableCount
+        FROM zynn_coupon c
+                 LEFT  JOIN  zynn_user_coupon uc ON uc.coupon_id = c.id
+        WHERE uc.user_id = #{userId}
+          AND uc.use_status = 'UNUSED'
+        GROUP BY c.id, c.coupon_name, c.coupon_type, c.coupon_value
+        ORDER BY c.coupon_value DESC
+    </select>
+    <select id="selectCouponByOrderNo" resultType="com.zynn.mrpanda.model.vo.AvailableCouponVO">
+        SELECT
+            c.id as couponId,
+            c.coupon_name as couponName,
+            c.coupon_type as couponType,
+            c.coupon_value as couponValue,
+            COUNT(uc.id) as availableCount
+        FROM zynn_coupon c
+                 LEFT  JOIN  zynn_user_coupon uc ON uc.coupon_id = c.id
+        WHERE
+            uc.order_no = #{orderNo}
+
+    </select>
+
+    <!-- 批量更新过期优惠券状态 -->
+    <update id="updateExpiredCoupons">
+        UPDATE zynn_user_coupon uc
+            INNER JOIN zynn_coupon c ON uc.coupon_id = c.id
+            SET uc.use_status = 'EXPIRED',
+                uc.update_time = #{now}
+        WHERE uc.use_status = 'UNUSED'
+          AND c.expire_time IS NOT NULL
+          AND c.expire_time &lt;= #{now}
+    </update>
+
+</mapper>

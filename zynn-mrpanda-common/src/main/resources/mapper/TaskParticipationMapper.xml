@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zynn.mrpanda.dao.mapper.TaskParticipationMapper">
+
+    <!-- 查询用户可用优惠券列表（已聚合） -->
+    <select id="selectUserMerchantTask" resultType="com.zynn.mrpanda.model.entity.TaskParticipation">
+        select ztp.* from
+                     zynn_task_participation ztp
+        left join zynn_task zt on ztp.task_id =zt.id
+        where ztp.merchant_id =#{merchantId}
+          and ztp.user_id =#{userId}
+          and zt.task_type ='NFC'
+          AND NOW() &gt;= zt.start_time AND NOW() &lt;= zt.end_time
+          and ztp.status = 1
+        limit 1
+    </select>
+</mapper>

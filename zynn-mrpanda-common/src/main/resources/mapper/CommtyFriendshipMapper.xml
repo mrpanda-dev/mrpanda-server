@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zynn.mrpanda.dao.mapper.CommtyFriendshipMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.zynn.mrpanda.model.entity.CommtyFriendship">
+        <id column="id" property="id" />
+        <result column="from_id" property="fromId" />
+        <result column="target_id" property="targetId" />
+        <result column="nick_name" property="nickName" />
+        <result column="dont_disturb" property="dontDisturb" />
+        <result column="is_top" property="isTop" />
+    </resultMap>
+
+    <!-- 主表名 -->
+    <sql id="Table_Name">
+       zynn_commty_friendship
+    </sql>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, from_id, target_id, nick_name, dont_disturb, is_top
+    </sql>
+    <select id="queryList" resultType="com.zynn.mrpanda.model.dto.CommtyFriendshipDTO"
+            parameterType="java.lang.Long">
+        SELECT cf.target_id AS accountId,IFNULL(cf.nick_name,u.nick_name) AS nickName,u.nick_name as userName,cf.is_top AS isTop,cf.dont_disturb AS dontDisturb,f.server_path AS fileUrl
+        FROM zynn_commty_friendship cf
+                 LEFT JOIN zynn_user u ON cf.target_id=u.account_id
+                 LEFT JOIN zynn_file_0 f ON u.avatar_file_id=f.id
+        WHERE cf.from_id=#{accountId}
+    </select>
+    <select id="queryUserByName" resultType="com.zynn.mrpanda.model.vo.CommtySearchUser">
+        select a.* from(SELECT cf.target_id AS accountId,IFNULL(cf.nick_name,u.nick_name) AS nickName,u.nick_name as userName, f.server_path AS fileUrl
+                        FROM zynn_commty_friendship cf
+                                 LEFT JOIN zynn_user u ON cf.target_id = u.account_id
+                                 LEFT JOIN zynn_file_0 f ON u.avatar_file_id=f.id
+                        WHERE cf.from_id=#{currentUserId} ) a
+        where a.nickName LIKE CONCAT('%',#{userName},'%')
+    </select>
+
+</mapper>

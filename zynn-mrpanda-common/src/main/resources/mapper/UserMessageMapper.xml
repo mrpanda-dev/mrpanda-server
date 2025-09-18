@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zynn.mrpanda.dao.mapper.UserMessageMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.zynn.mrpanda.model.entity.UserMessage">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="message_id" property="messageId"/>
+        <result column="is_read" property="isRead"/>
+        <result column="read_time" property="readTime"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+    <resultMap id="UserMessageListMap" type="com.zynn.mrpanda.model.dto.UserMessageDTO">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="message_id" property="messageId"/>
+        <result column="is_read" property="isRead"/>
+        <result column="read_time" property="readTime"/>
+        <result column="create_time" property="createTime"/>
+        <association property="message" javaType="com.zynn.mrpanda.model.dto.MessageDTO">
+            <result column="type" property="type"/>
+            <result column="type_name" property="typeName"/>
+            <result column="title" property="title"/>
+            <result column="content" property="content"/>
+        </association>
+    </resultMap>
+
+
+    <!-- 主表名 -->
+    <sql id="Table_Name">
+        zynn_user_message
+    </sql>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, user_id, message_id, isRead, read_time, create_time
+    </sql>
+    <select id="umList" resultMap="UserMessageListMap">
+        select t.id,
+        t.user_id,
+        t.message_id,
+        t.is_read,
+        t.read_time,
+        t.create_time,
+        m.type,
+        m.type_name,
+        m.title,
+        m.content
+        from zynn_user_message t
+        left join
+        zynn_message m on t.message_id = m.id
+        <where>
+            <if test="userId != null">
+                and t.user_id = #{userId}
+            </if>
+            <if test="param.type != null and param.type != ''">
+                and m.type = #{param.type}
+            </if>
+            <if test="param.isRead != null">
+                and t.is_read = #{param.isRead}
+            </if>
+            <if test="param.title != null and param.title != '' ">
+                and m.title like concat('%',#{param.title},'%')
+            </if>
+        </where>
+        order by t.create_time desc
+    </select>
+
+</mapper>

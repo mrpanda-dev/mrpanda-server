@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 2.2//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zynn.mrpanda.dao.mapper.UserMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.zynn.mrpanda.model.entity.User">
+        <id column="id" property="id"/>
+        <result column="uid" property="uid"/>
+        <result column="phone" property="phone"/>
+        <result column="email" property="email"/>
+        <result column="wechat_openid" property="wechatOpenid"/>
+        <result column="qq_openid" property="qqOpenid"/>
+        <result column="account_id" property="accountId"/>
+        <result column="password" property="password"/>
+        <result column="add_time" property="addTime"/>
+    </resultMap>
+
+    <resultMap id="userResultMap" type="com.zynn.mrpanda.model.dto.UserCommonDTO">
+        <id property="userId" column="id"/>
+        <result property="phone" column="phone"/>
+        <result property="email" column="email"/>
+        <result property="state" column="state"/>
+        <result property="name" column="username"/>
+        <result property="nickname" column="nickname"/>
+        <result property="thum" column="thum"/>
+        <result property="jobId" column="job_id"/>
+        <result property="points" column="points"/>
+        <result property="addTime" column="add_time"/>
+    </resultMap>
+
+    <!-- 主表名 -->
+    <sql id="Table_Name">
+        zynn_user
+    </sql>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, uid,phone, email, wechat_openid, qq_openid, account_id, password, add_time
+    </sql>
+
+    <select id="getCommonUser" resultMap="userResultMap">
+        SELECT
+        u.id,
+        u.phone,
+        u.email,
+        u.state,
+        i.name AS username,
+        i.nickname,
+        i.thum,
+        i.add_time,
+        i.job_id,
+        i.points
+        FROM
+        `zynn_user` u
+        left join `zynn_user_info` i
+        ON u.id = i.user_id
+        WHERE u.id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </select>
+
+</mapper>

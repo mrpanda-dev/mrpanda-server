@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zynn.mrpanda.dao.mapper.CouponMapper">
+
+    <!-- 查询用户持有的优惠券列表 -->
+    <select id="selectUserCouponList" resultType="com.zynn.mrpanda.model.vo.CouponListVO">
+        SELECT
+        c.id as couponId,
+        c.coupon_type as couponType,
+        c.coupon_value as couponValue,
+        COUNT(uc.id) as holdCount
+        FROM zynn_coupon c
+        INNER JOIN zynn_user_coupon uc ON c.id = uc.coupon_id
+        WHERE uc.user_id = #{userId}
+        AND uc.use_status = 'UNUSED'
+        AND c.deleted = 0
+        AND c.merchant_id = 0
+        GROUP BY c.id, c.coupon_name, c.coupon_type, c.coupon_value
+        ORDER BY c.coupon_value ASC
+    </select>
+    <!-- 查询所有可兑换的优惠券（商城列表） -->
+    <select id="selectExchangeableCoupons" resultType="com.zynn.mrpanda.model.vo.CouponListVO">
+        SELECT
+            c.id as couponId,
+            c.coupon_type as couponType,
+            c.coupon_value as couponValue,
+            COALESCE(user_hold.holdCount, 0) as holdCount,
+            (c.coupon_value * 10) as exchangePoints
+        FROM zynn_coupon c
+                 LEFT JOIN (
+            SELECT
+                coupon_id,
+                COUNT(*) as holdCount
+            FROM zynn_user_coupon
+            WHERE user_id = #{userId} AND use_status = 'UNUSED'
+            GROUP BY coupon_id
+        ) user_hold ON c.id = user_hold.coupon_id
+        WHERE c.deleted = 0
+          AND c.merchant_id = 0
+        ORDER BY c.coupon_value ASC
+    </select>
+
+</mapper>

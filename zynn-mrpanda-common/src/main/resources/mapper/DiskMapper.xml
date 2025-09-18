@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 2.2//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zynn.mrpanda.dao.mapper.DiskMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.zynn.mrpanda.model.entity.Disk">
+        <id column="id" property="id" />
+        <result column="ip" property="ip" />
+        <result column="data_path" property="dataPath" />
+        <result column="url_path" property="urlPath" />
+        <result column="active_state" property="activeState" />
+        <result column="add_time" property="addTime" />
+    </resultMap>
+
+    <resultMap id="selectPageCustom" type="com.zynn.mrpanda.model.dto.DiskDTO">
+        <id property="id" column="id"/>
+        <result property="ip" column="ip"/>
+        <result property="dataPath" column="data_path"/>
+        <result property="urlPath" column="url_path"/>
+        <result property="activeState" column="active_state"/>
+        <result property="addTime" column="diskAddTime"/>
+        <collection property="fileList" ofType="com.zynn.mrpanda.model.entity.File">
+            <result property="diskId" column="disk_id"/>
+            <result property="serverPath" column="server_path"/>
+            <result property="ftype" column="ftype"/>
+            <result property="size" column="size"/>
+            <result property="mtime" column="mtime"/>
+            <result property="addTime" column="fileAddTime"/>
+            <result property="addUserId" column="add_user_id"/>
+            <result property="mark" column="mark"/>
+        </collection>
+    </resultMap>
+
+    <!-- 主表名 -->
+    <sql id="Table_Name">
+       zynn_disk
+    </sql>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, ip, data_path, url_path, active_state, add_time
+    </sql>
+
+    <select id="selectPageCustom" resultMap="selectPageCustom" >
+        select d.*,
+            f.server_path,
+            f.ftype,
+            f.size,
+            f.mtime,
+            f.add_time fileAddTime,
+            f.add_user_id,
+            f.mark
+        from (
+            select d.id,
+            d.ip,
+            d.data_path,
+            d.url_path,
+            d.active_state,
+            d.add_time diskAddTime
+            from zynn_disk d
+            where 1 = 1
+            <if test="activeState != null">
+                and d.active_state = #{activeState}
+            </if>
+            <if test="pageSize != null and pageSize >= 0">
+            limit ${pageSize*(pageNum-1)},#{pageSize}
+            </if>
+        ) d left join zynn_file_0 f on d.id = f.disk_id
+</select>
+
+</mapper>

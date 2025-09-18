@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 2.2//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zynn.mrpanda.dao.mapper.FileMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.zynn.mrpanda.model.entity.File">
+        <id column="id" property="id" />
+        <result column="disk_id" property="diskId" />
+        <result column="server_path" property="serverPath" />
+        <result column="ftype" property="ftype" />
+        <result column="size" property="size" />
+        <result column="mtime" property="mtime" />
+        <result column="add_time" property="addTime" />
+        <result column="add_user_id" property="addUserId" />
+        <result column="mark" property="mark" />
+        <result column="state" property="state" />
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, disk_id, server_path, ftype, size, mtime, add_time, add_user_id, mark, state
+    </sql>
+
+    <delete id="deleteFile">
+        delete from ${tableName} where id = #{id}
+    </delete>
+
+    <select id="getDelFiles" resultType="com.zynn.mrpanda.model.entity.File">
+        select
+        <include refid="Base_Column_List"/>
+        from ${tableName} where state = 1 and del_time &lt; #{time,jdbcType=TIMESTAMP}
+    </select>
+    <select id="selectTargetCacheFileIds" resultType="java.lang.Long">
+        select id
+        from ${fileTableName}
+        where state = 0
+    </select>
+    <select id="selectFile" resultType="com.zynn.mrpanda.model.entity.File">
+        select
+        <include refid="Base_Column_List"/>
+        from ${tableName} where id = #{fileId}
+    </select>
+
+</mapper>

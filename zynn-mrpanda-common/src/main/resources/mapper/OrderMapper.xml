@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zynn.mrpanda.dao.mapper.OrderMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.zynn.mrpanda.model.entity.Order">
+        <id column="id" property="id" />
+        <result column="order_no" property="orderNo" />
+        <result column="item_category_count" property="itemCategoryCount" />
+        <result column="user_id" property="userId" />
+        <result column="order_status" property="orderStatus" />
+        <result column="order_type" property="orderType" />
+        <result column="total_amount" property="totalAmount" />
+        <result column="payment_amount" property="paymentAmount" />
+        <result column="payment_channel" property="paymentChannel" />
+        <result column="currency" property="currency"/>
+        <result column="out_trade_no" property="outTradeNo" />
+        <result column="payment_time" property="paymentTime" />
+        <result column="source" property="source" />
+        <result column="create_time" property="createTime" />
+        <result column="deleted" property="deleted" />
+        <result column="remark" property="remark" />
+    </resultMap>
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="OrderResultMap" type="com.zynn.mrpanda.model.dto.OrderDTO">
+        <id column="id" property="id" />
+        <result column="order_no" property="orderNo" />
+        <result column="item_category_count" property="itemCategoryCount" />
+        <result column="user_id" property="userId" />
+        <result column="order_status" property="orderStatus" />
+        <result column="order_type" property="orderType" />
+        <result column="total_amount" property="totalAmount" />
+        <result column="payment_amount" property="paymentAmount" />
+        <result column="payment_channel" property="paymentChannel" />
+        <result column="currency" property="currency"/>
+        <result column="out_trade_no" property="outTradeNo" />
+        <result column="payment_time" property="paymentTime" />
+        <result column="source" property="source" />
+        <result column="create_time" property="createTime" />
+        <result column="deleted" property="deleted" />
+        <result column="remark" property="remark" />
+        <collection property="orderItems" ofType="com.zynn.mrpanda.model.dto.OrderItemDTO">
+            <id column="orderItemId" property="id" />
+            <result column="userId1" property="userId" />
+            <result column="orderNo1" property="orderNo" />
+            <result column="item_id" property="itemId" />
+            <result column="item_name" property="itemName" />
+            <result column="sku_id" property="skuId"/>
+            <result column="item_count" property="itemCount" />
+            <result column="item_price" property="itemPrice" />
+            <result column="item_type" property="itemType" />
+            <result column="total_price" property="totalPrice" />
+            <result column="ctime2" property="createTime" />
+        </collection>
+    </resultMap>
+
+    <!-- 主表名 -->
+    <sql id="Table_Name">
+       zynn_order
+    </sql>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, order_no, item_category_count, user_id, order_status, order_type, total_amount, payment_amount,currency,
+        payment_channel, out_trade_no, payment_time, source, create_time, deleted, remark
+    </sql>
+
+    <select id="selectOneByOrderNo" resultMap="OrderResultMap">
+        select o.id,
+               o.order_no,
+               o.item_category_count,
+               o.user_id,
+               o.order_status,
+               o.order_type,
+               o.total_amount,
+               o.payment_amount,
+               o.payment_channel,
+               o.currency,
+               o.out_trade_no,
+               o.payment_time,
+               o.source,
+               o.create_time,
+               o.deleted,
+               o.remark,
+               i.id orderItemId,
+               i.user_id userId1,
+               i.order_no orderNo1,
+               i.item_id,
+               i.item_name,
+               i.sku_id,
+               i.item_count,
+               i.item_price,
+               i.item_type,
+               i.total_price,
+               i.create_time ctime2
+        from zynn_order o
+                 left join zynn_order_item i on o.order_no = i.order_no
+        where o.order_no = #{orderNo}
+    </select>
+
+
+    <select id="selectMerchantOrderListEnhanced" resultType="com.zynn.mrpanda.model.vo.OrderVO">
+        SELECT
+            o.id,
+            o.order_no as orderNo,
+            o.user_id as userId,
+            o.order_status as orderStatus,
+            ABS(o.payment_amount) as paymentAmount,
+            o.currency,
+            o.create_time as createTime,
+            o.item_category_count as itemCategoryCount,
+            CASE WHEN o.coupon_count > 0 THEN TRUE ELSE FALSE END as isCoupon,
+            u.nick_name as userNickname,
+            o.order_type as orderType,
+
+            CASE 
+                WHEN o.item_category_count = 1 THEN
+
+                    (SELECT oi.item_name FROM zynn_order_item oi WHERE oi.order_no = o.order_no LIMIT 1)
+                ELSE
+
+                    CONCAT(u.nick_name, ' 的订单')
+            END as productName,
+
+            CASE 
+                WHEN o.item_category_count = 1 THEN
+                    (SELECT oi.item_count FROM zynn_order_item oi WHERE oi.order_no = o.order_no LIMIT 1)
+                ELSE
+                    o.item_category_count
+            END as itemCount,
+
+            CASE 
+                WHEN o.item_category_count = 1 THEN
+
+                    (SELECT p.main_image_id 
+                     FROM zynn_order_item oi 
+                     LEFT JOIN zynn_product p ON oi.item_id = p.id 
+                     WHERE oi.order_no = o.order_no LIMIT 1)
+                ELSE
+
+                    (SELECT GROUP_CONCAT(DISTINCT p.main_image_id ORDER BY p.main_image_id SEPARATOR ',')
+                     FROM zynn_order_item oi 
+                     LEFT JOIN zynn_product p ON oi.item_id = p.id 
+                     WHERE oi.order_no = o.order_no AND p.main_image_id IS NOT NULL)
+            END as productImageIds
+            
+        FROM zynn_order o
+        LEFT JOIN zynn_user u ON o.user_id = u.account_id
+        LEFT JOIN zynn_merchant m ON o.merchant_id = m.account_id
+        WHERE
+         o.deleted = 0
+
+        <!-- 订单状态筛选 -->
+        <if test="queryParam.orderStatus != null and queryParam.orderStatus != ''">
+            <choose>
+                <when test="queryParam.orderStatus == 'UNVERIFIED'">
+                    AND verify_status='UNVERIFIED'
+                    AND o.merchant_id = #{merchantId}
+                    AND o.order_type = 'NORMAL'
+                </when>
+                <when test="queryParam.orderStatus == 'COMPLETED'">
+                    AND (
+                    (verify_status='VERIFIED' AND o.merchant_id = #{merchantId} AND o.order_type = 'NORMAL')
+                    OR
+                    (o.order_status='COMPLETED' AND o.order_type='MALL' AND o.user_id = #{merchantId})
+                    )
+                </when>
+            </choose>
+        </if>
+        <if test="queryParam.orderStatus == null or queryParam.orderStatus == ''">
+            AND (
+            (o.merchant_id = #{merchantId} AND o.order_type = 'NORMAL')
+            OR
+            (o.user_id = #{merchantId} AND o.order_type = 'MALL' AND o.order_status = 'COMPLETED')
+            )
+        </if>
+        
+        <!-- 时间筛选（年月格式：202506） -->
+        <if test="queryParam.timeValue != null and queryParam.timeValue != ''">
+            AND DATE_FORMAT(o.create_time, '%Y%m') = #{queryParam.timeValue}
+        </if>
+        
+        <!-- 商品名称模糊搜索 -->
+        <if test="queryParam.productName != null and queryParam.productName != ''">
+            AND EXISTS (
+                SELECT 1 FROM zynn_order_item oi 
+                WHERE oi.order_no = o.order_no 
+                AND oi.item_name LIKE CONCAT('%', #{queryParam.productName}, '%')
+            )
+        </if>
+        
+        ORDER BY o.create_time DESC
+    </select>
+
+
+
+
+</mapper>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zynn.mrpanda.dao.mapper.CommtyApplysMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.zynn.mrpanda.model.entity.CommtyApplys">
+        <id column="id" property="id" />
+        <result column="from_id" property="fromId" />
+        <result column="target_id" property="targetId" />
+        <result column="extra" property="extra" />
+        <result column="status" property="status" />
+        <result column="create_time" property="createTime" />
+        <result column="update_time" property="updateTime" />
+    </resultMap>
+
+    <!-- 主表名 -->
+    <sql id="Table_Name">
+       zynn_commty_applys
+    </sql>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, from_id, target_id, extra, status, create_time, update_time
+    </sql>
+    <delete id="removeApply">
+        DELETE FROM zynn_commty_applys
+        WHERE (from_id = #{accountId} AND target_id = #{targetId}) or (target_id = #{accountId} AND from_id = #{targetId})
+    </delete>
+
+    <select id="queryApplyInfo" resultType="com.zynn.mrpanda.model.dto.CommtyApplysDTO" parameterType="long">
+        SELECT *
+        FROM (
+                 SELECT ca.from_id AS fromId, ca.target_id as targetId,ca.extra,ca.status,IFNULL(cf.nick_name,u.nick_name) AS nick_name,f.server_path AS fileUrl,ca.create_time AS createTime
+                 FROM zynn_commty_applys  ca
+                          LEFT JOIN zynn_user u on ca.target_id = u.account_id
+                          LEFT JOIN zynn_file_0 f ON u.avatar_file_id = f.id
+                          LEFT JOIN zynn_commty_friendship cf ON cf.target_id=ca.target_id AND ca.from_id=cf.from_id
+                 WHERE  ca.from_id = #{accountId}
+                 UNION
+                 SELECT ca.from_id AS fromId, ca.target_id as targetId,ca.extra,ca.status,IFNULL(cf.nick_name,u.nick_name) AS nick_name,f.server_path AS fileUrl,ca.create_time AS createTime
+                 FROM zynn_commty_applys  ca
+                          LEFT JOIN zynn_user u on ca.from_id = u.account_id
+                          LEFT JOIN zynn_file_0 f ON u.avatar_file_id = f.id
+                          LEFT JOIN zynn_commty_friendship cf ON ca.from_id=cf.target_id AND cf.from_id=ca.target_id
+                 WHERE ca.target_id = #{accountId}
+             ) a ORDER BY a.createTime DESC
+    </select>
+
+</mapper>

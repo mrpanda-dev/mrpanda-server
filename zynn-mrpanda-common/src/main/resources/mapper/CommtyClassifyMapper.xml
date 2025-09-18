@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zynn.mrpanda.dao.mapper.CommtyClassifyMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.zynn.mrpanda.model.entity.CommtyClassify">
+        <id column="id" property="id" />
+        <result column="name" property="name" />
+        <result column="type" property="type" />
+        <result column="select_file_url" property="selectFileUrl" />
+        <result column="round_file_url" property="roundFileUrl" />
+        <result column="default_file_url" property="defaultFileUrl" />
+        <result column="order_num" property="orderNum" />
+        <result column="is_delete" property="isDelete" />
+    </resultMap>
+
+    <!-- 主表名 -->
+    <sql id="Table_Name">
+       zynn_commty_classify
+    </sql>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, name, type, select_file_url,round_file_url,default_file_url, order_num
+    </sql>
+
+
+</mapper>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zynn.mrpanda.dao.mapper.AppVersionMapper">
+
+
+
+    <select id="selectLatestVersion" resultType="com.zynn.mrpanda.model.vo.AppVersionVO">
+        SELECT t1.id,t1.platform ,t1.update_title,t1.update_description ,t1.update_type ,t2.last_version_name,t1.version_code
+        FROM zynn_app_version t1
+                 JOIN (
+            SELECT platform, MAX(version_name) AS last_version_name
+            FROM zynn_app_version
+            GROUP BY platform
+        ) t2 ON t1.platform = t2.platform AND t1.version_name = t2.last_version_name;
+    </select>
+
+</mapper>

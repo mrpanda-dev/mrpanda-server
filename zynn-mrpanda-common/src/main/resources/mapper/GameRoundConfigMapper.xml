@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.zynn.mrpanda.dao.mapper.GameRoundConfigMapper">
+
+
+    <!-- 基础字段列表 -->
+    <sql id="Base_Column_List">
+        id, session_id, game_round, round_start_time, round_end_time,
+        eliminated_area_number, remaining_areas, status, create_time,
+        area_ids, update_time
+    </sql>
+
+    <!-- 查询当前时间下的区域列表坐标 -->
+    <select id="selectRoundAreas" resultType="com.zynn.mrpanda.model.dto.GameDTO">
+        SELECT
+            aa.id,
+            aa.name,
+            aa.longitude,
+            aa.latitude,
+            aa.radius,
+            grc.game_round,
+            grc.eliminated_area_number,
+            grc.remaining_areas,
+            DATE_FORMAT(grc.round_start_time, '%H:%i:%s') AS round_start_time,
+            DATE_FORMAT(grc.round_end_time, '%H:%i:%s') AS round_end_time,
+            grc.area_ids
+        FROM zynn_game_round_config grc
+                 INNER JOIN zynn_activity_area aa ON FIND_IN_SET(aa.id, grc.area_ids)
+        WHERE grc.session_id = #{sessionId}
+          AND grc.round_start_time &lt;= NOW()
+          AND grc.round_end_time &gt;= NOW()
+    AND aa.is_deleted = 0
+    </select>
+
+
+
+
+
+
+
+
+</mapper>

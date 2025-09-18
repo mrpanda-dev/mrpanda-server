@@ -1,0 +1,29 @@
+package ${package.Service};
+
+import ${package.Entity}.${entity};
+import ${superServiceClassPackage};
+import ${cfg.paramPackage}.${entity}SaveParam;
+import ${cfg.paramPackage}.${entity}UpdateParam;
+import ${cfg.paramPackage}.${entity}ListPageParam;
+import ${cfg.paramPackage}.${entity}ListParam;
+import ${cfg.dtoPackage}.${entity}DTO;
+import java.util.List;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+/**
+ * $!{table.comment} 服务类
+ *
+ * @author ${author}
+ * @since ${date}
+ */
+public interface ${table.serviceName} extends ${superServiceClass}<${entity}> {
+
+    Boolean save(${entity}SaveParam param);
+
+    Boolean update(${entity}UpdateParam param);
+
+    Boolean delete(Long id);
+
+    Page<${entity}DTO> listPage(${entity}ListPageParam param);
+
+    List<${entity}DTO> list(${entity}ListParam param);
+}

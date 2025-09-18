@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zynn.mrpanda.dao.mapper.CommtyUserMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.zynn.mrpanda.model.entity.CommtyUser">
+        <id column="id" property="id" />
+        <result column="account_id" property="accountId" />
+        <result column="group_num" property="groupNum" />
+        <result column="group_limit" property="groupLimit" />
+        <result column="token" property="token" />
+        <result column="create_time" property="createTime" />
+        <result column="update_time" property="updateTime" />
+    </resultMap>
+
+    <!-- 主表名 -->
+    <sql id="Table_Name">
+       zynn_commty_user
+    </sql>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, account_id, group_num, group_limit, token, create_time, update_time
+    </sql>
+
+    <select id="getCommUserInfoDTO" resultType="com.zynn.mrpanda.model.dto.CommUserInfoDTO"
+            parameterType="java.lang.Long">
+        SELECT u.id AS userId,u.account_id AS accountId,u.nick_name AS nickName,u.phone,u.email,f.server_path AS fileUrl
+        FROM zynn_user u LEFT JOIN zynn_file_0 f ON u.avatar_file_id=f.id
+        WHERE u.account_id=#{accountId}
+    </select>
+
+    <select id="searchUserByAccount" resultType="com.zynn.mrpanda.model.dto.CommtySearchUserDTO">
+        SELECT u.account_id AS accountId,u.id AS userId,u.nick_name AS userName,cf.nick_name AS nickName,cf.target_id AS targetId,f.server_path AS fileUrl
+        FROM zynn_user u
+                 inner join zynn_account a ON u.account_id=a.id
+                 LEFT JOIN zynn_file_0 f ON u.avatar_file_id=f.id
+                 LEFT JOIN zynn_commty_friendship cf ON u.account_id=cf.target_id AND cf.from_id=#{currentUserId}
+        WHERE a.`status`=0 and u.account_id=#{accountId}
+    </select>
+
+    <select id="searchUserByAccountIds" resultType="com.zynn.mrpanda.model.dto.CommtySearchUserDTO">
+        SELECT u.account_id AS accountId,u.id AS userId,u.nick_name AS userName,cf.nick_name AS nickName,cf.target_id AS targetId,f.server_path AS fileUrl
+        FROM zynn_user u
+                 LEFT JOIN zynn_file_0 f ON u.avatar_file_id=f.id
+                 LEFT JOIN zynn_commty_friendship cf ON u.account_id=cf.target_id AND cf.from_id=#{currentUserId}
+        WHERE u.account_id in (
+            <foreach collection="userIds" item="item"  separator=",">
+                #{item}
+            </foreach>
+            )
+    </select>
+
+</mapper>

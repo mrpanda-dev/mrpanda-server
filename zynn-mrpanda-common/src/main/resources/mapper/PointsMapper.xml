@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zynn.mrpanda.dao.mapper.PointsMapper">
+
+    <!-- 原子性增加积分 -->
+    <update id="atomicAddPoints">
+        UPDATE zynn_points
+        SET total_points = total_points + #{pointsChange},
+            available_points = available_points + #{pointsChange},
+            update_time = NOW()
+        WHERE user_id = #{userId}
+    </update>
+
+    <!-- 插入或更新用户积分 -->
+    <insert id="insertOrUpdatePoints">
+        INSERT INTO zynn_points (
+            user_id,
+            total_points,
+            available_points,
+            frozen_points,
+            create_time,
+            update_time
+        ) VALUES (
+                     #{userId},
+                     #{pointsChange},
+                     #{pointsChange},
+                     0,
+                     NOW(),
+                     NOW()
+                 )
+            ON DUPLICATE KEY UPDATE
+                                 total_points = total_points + #{pointsChange},
+                                 available_points = available_points + #{pointsChange},
+                                 update_time = NOW()
+    </insert>
+
+    <!-- 查询用户积分（用于记录变动） -->
+    <select id="getPointsForRecord" resultType="com.zynn.mrpanda.model.entity.Points">
+        SELECT user_id, total_points, available_points, frozen_points
+        FROM zynn_points
+        WHERE user_id = #{userId}
+    </select>
+
+</mapper>

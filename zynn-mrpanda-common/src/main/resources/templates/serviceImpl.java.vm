@@ -1,0 +1,77 @@
+package ${package.ServiceImpl};
+
+import ${package.Entity}.${entity};
+import ${package.Mapper}.${table.mapperName};
+import ${package.Service}.${table.serviceName};
+import ${cfg.dtoPackage}.${entity}DTO;
+import ${superServiceImplClassPackage};
+import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.collection.CollUtil;
+import org.springframework.stereotype.Service;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import java.util.List;
+import ${cfg.paramPackage}.${entity}SaveParam;
+import ${cfg.paramPackage}.${entity}UpdateParam;
+import ${cfg.paramPackage}.${entity}ListPageParam;
+import ${cfg.paramPackage}.${entity}ListParam;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+/**
+ * $!{table.comment} 服务实现类
+ *
+ * @author ${author}
+ * @since ${date}
+ */
+@Service
+public class ${table.serviceImplName} extends ${superServiceImplClass}<${table.mapperName}, ${entity}> implements ${table.serviceName} {
+
+    @Autowired
+    private ${table.mapperName} ${table.entityPath}Mapper;
+
+    @Override
+    public Boolean save(${entity}SaveParam param) {
+        ${entity} ${table.entityPath} = new ${entity}();
+        BeanUtils.copyProperties(param, ${table.entityPath});
+        return save(${table.entityPath});
+    }
+
+    @Override
+    public Boolean update(${entity}UpdateParam param) {
+        ${entity} ${table.entityPath} = new ${entity}();
+        BeanUtils.copyProperties(param, ${table.entityPath});
+        updateById(${table.entityPath});
+        return Boolean.TRUE;
+    }
+
+    @Override
+    public Boolean delete(Long id) {
+        return removeById(id);
+    }
+
+    @Override
+    public Page<${entity}DTO> listPage(${entity}ListPageParam param) {
+        Page<${entity}> page = new Page<>(param.getPageNum(), param.getPageSize());
+        LambdaQueryWrapper<${entity}> wrapper = new LambdaQueryWrapper<>();
+        //TODO 根据业务组装查询和排序条件
+        page(page, wrapper);
+        if (CollUtil.isEmpty(page.getRecords())) {
+            return null;
+        }
+        List<${entity}DTO> dtos = BeanUtil.copyToList(page.getRecords(), ${entity}DTO.class);
+
+        Page<${entity}DTO> result = new Page<>();
+        result.setRecords(dtos);
+        result.setTotal(page.getTotal());
+        return result;
+    }
+
+    @Override
+    public List<${entity}DTO> list(${entity}ListParam param) {
+        LambdaQueryWrapper<${entity}> wrapper = new LambdaQueryWrapper<>();
+        //TODO 根据业务组装查询和排序条件
+        List<${entity}> list = list(wrapper);
+        List<${entity}DTO> dtos = BeanUtil.copyToList(list, ${entity}DTO.class);
+        return dtos;
+    }
+}

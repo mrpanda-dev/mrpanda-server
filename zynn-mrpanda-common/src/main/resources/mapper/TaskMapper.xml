@@ -1,0 +1,310 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zynn.mrpanda.dao.mapper.TaskMapper">
+
+    <!-- 任务列表结果映射 -->
+    <resultMap id="TaskListVOResultMap" type="com.zynn.mrpanda.model.vo.TaskListVO">
+        <id column="id" property="id"/>
+        <result column="task_title" property="taskTitle"/>
+        <result column="task_type" property="taskType"/>
+        <result column="task_type_desc" property="taskTypeDesc"/>
+        <result column="task_condition" property="taskCondition"/>
+        <result column="reward_points" property="rewardPoints"/>
+        <result column="max_participants" property="maxParticipants"/>
+        <result column="current_participants" property="currentParticipants"/>
+        <result column="remaining_participants" property="remainingParticipants"/>
+        <result column="end_time" property="endTime"/>
+        <result column="status" property="status"/>
+        <result column="status_desc" property="statusDesc"/>
+        <result column="task_images" property="taskImages" typeHandler="com.zynn.mrpanda.common.handler.StringListTypeHandler"/>
+        <result column="create_time" property="createTime"/>
+        <result column="task_category" property="taskCategory"/>
+
+        <!-- 商家信息 -->
+        <result column="merchant_id" property="merchantId"/>
+        <result column="merchant_name" property="merchantName"/>
+        <result column="merchant_address" property="merchantAddress"/>
+        <result column="business_hours" property="businessHours"/>
+        <result column="merchant_phone" property="merchantPhone"/>
+        <result column="merchant_logo" property="merchantLogo"/>
+        <result column="merchant_type" property="merchantType"/>
+        <result column="merchant_longitude" property="merchantLongitude"/>
+        <result column="merchant_latitude" property="merchantLatitude"/>
+
+        <!-- 用户参与状态 -->
+        <result column="has_participated" property="hasParticipated"/>
+        <result column="participation_status" property="participationStatus"/>
+        <result column="participation_status_desc" property="participationStatusDesc"/>
+        <result column="participate_time" property="participateTime"/>
+    </resultMap>
+
+    <!-- 分页查询任务列表 -->
+    <select id="selectTaskList" resultMap="TaskListVOResultMap">
+        SELECT
+        t.id,
+        t.task_condition,
+        t.reward_points,
+        t.task_images,
+        t.end_time,
+        t.task_category,
+        t.task_type,
+        <!-- 商家信息 -->
+        m.id as merchant_id,
+        m.merchant_name,
+        m.address as merchant_address,
+        m.merchant_type,
+        m.longitude as merchant_longitude,
+        m.latitude as merchant_latitude
+
+        FROM zynn_task t
+        LEFT JOIN zynn_merchant m ON t.merchant_id = m.account_id
+        <where>
+            t.is_deleted = 0
+
+            <!-- 关键词搜索 -->
+            <if test="param.keyword != null and param.keyword != ''">
+                AND (
+                t.task_title LIKE CONCAT('%', #{param.keyword}, '%')
+                OR m.merchant_name LIKE CONCAT('%', #{param.keyword}, '%')
+                )
+            </if>
+            AND NOW() &gt;= t.start_time AND NOW() &lt;= t.end_time and t.is_deleted = 0
+        </where>
+
+        <!-- 排序 -->
+        <choose>
+            <when test="param.orderBy == 'createTime'">
+                <if test="param.orderType == 'asc'">
+                    ORDER BY t.create_time ASC
+                </if>
+                <if test="param.orderType != 'asc'">
+                    ORDER BY t.create_time DESC
+                </if>
+            </when>
+            <otherwise>
+                ORDER BY t.create_time DESC
+            </otherwise>
+        </choose>
+    </select>
+    <!-- 分页查询任务列表 -->
+    <select id="selectUserTaskList" resultMap="TaskListVOResultMap">
+        SELECT
+        t.id,
+        t.task_title,
+        t.task_type,
+        t.task_condition,
+        t.reward_points,
+        t.max_participants,
+        t.current_participants,
+        (t.max_participants - t.current_participants) as remaining_participants,
+        t.end_time,
+        t.status,
+        t.task_images,
+        t.create_time,
+        t.task_category,
+
+        <!-- 商家信息 -->
+        m.account_id as merchant_id,
+        m.merchant_name,
+        m.address as merchant_address,
+        m.business_hours,
+        m.phone as merchant_phone,
+        m.logo_file_id as merchant_logo,
+        m.merchant_type,
+        m.longitude as merchant_longitude,
+        m.latitude as merchant_latitude,
+        tp.status as participation_status,
+        tp.participate_time
+
+        FROM zynn_task_participation tp
+        LEFT JOIN zynn_task t ON t.id = tp.task_id
+        LEFT JOIN zynn_merchant m ON t.merchant_id = m.account_id
+
+        <where>
+            tp.user_id = #{currentUserId}
+            <!-- 关键词搜索 -->
+            <if test="param.keyword != null and param.keyword != ''">
+                AND (
+                t.task_title LIKE CONCAT('%', #{param.keyword}, '%')
+                OR m.merchant_name LIKE CONCAT('%', #{param.keyword}, '%')
+                )
+            </if>
+
+            <!-- 任务状态 -->
+            <if test="param.status != null">
+                <choose>
+                    <when test="param.status == 1">
+                      and   tp.status in (1, 2)
+                    </when>
+                    <when test="param.status == 2">
+                       and  tp.status in (3, 4)
+                    </when>
+                </choose>
+            </if>
+
+            <if test="param.merchantType != null and param.merchantType != ''">
+                AND m.merchant_type = #{param.merchantType}
+            </if>
+        </where>
+
+        <!-- 排序 -->
+        <choose>
+            <when test="param.orderBy == 'createTime'">
+                <if test="param.orderType == 'asc'">
+                    ORDER BY t.create_time ASC
+                </if>
+                <if test="param.orderType != 'asc'">
+                    ORDER BY t.create_time DESC
+                </if>
+            </when>
+            <otherwise>
+                ORDER BY t.create_time DESC
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="selectTaskListByMerchantId" resultMap="TaskListVOResultMap">
+        select
+            zt.id,
+            zt.task_condition ,
+            zt.task_images,
+            zt.reward_points,
+            zt.end_time,
+            zt.status,
+            zt.max_participants,
+            zt.current_participants ,
+            (zt.max_participants - zt.current_participants) as remaining_participants,
+            zt.task_type,
+            zt.task_category,
+            zm.merchant_name,
+            zm.longitude as merchant_longitude,
+            zm.latitude as merchant_latitude,
+            zm.address as merchant_address
+        from zynn_task zt left join zynn_merchant zm on zt.merchant_id = zm.account_id
+        where
+            zt.merchant_id=#{merchantId}
+          and zt.is_deleted = 0
+          and  NOW() &gt;= zt.start_time AND NOW() &lt;= zt.end_time
+
+
+    </select>
+    <select id="selectUserCompletedTasksWithoutReward" resultMap="TaskListVOResultMap">
+        select zt.id,
+               zt.task_condition,
+               zt.task_images,
+               zt.reward_points,
+               zt.end_time,
+               zt.status,
+               zt.max_participants,
+               zt.current_participants,
+               (zt.max_participants - zt.current_participants) as remaining_participants,
+               zt.task_type,
+               zt.task_category,
+               zm.merchant_name,
+               zm.longitude as merchant_longitude,
+               zm.latitude as merchant_latitude,
+               zm.address as merchant_address
+        from zynn_task_participation ztp
+                 left join zynn_task zt on ztp.task_id = zt.id
+                 left join zynn_merchant zm on zt.merchant_id = zm.account_id
+        where ztp.user_id = #{userId}
+          and ztp.status = 3
+          and NOW() &gt; zt.end_time
+    </select>
+
+
+    <!-- 统计发布的任务数 -->
+    <select id="getTaskCountByTime" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM zynn_task
+        WHERE create_time >= #{startTime}
+        AND create_time &lt; #{endTime}
+        AND is_deleted = 0
+        <if test="merchantId != null">
+            AND merchant_id = #{merchantId}
+        </if>
+    </select>
+
+
+
+    <!-- 商家分页查询任务列表 -->
+    <select id="selectMerchantTaskList" resultType="com.zynn.mrpanda.model.vo.MerchantTaskListVO">
+        SELECT
+        t.id,
+        t.task_title,
+        t.task_type,
+        t.task_condition,
+        t.reward_points,
+        t.max_participants,
+        t.current_participants,
+        t.completed_participants,
+        t.end_time,
+        t.status,
+        t.task_duration,
+        t.total_reward_given,
+
+        CASE
+        WHEN NOW() &gt;= t.start_time AND NOW() &lt;= t.end_time AND t.is_deleted = 0
+        THEN TIMESTAMPDIFF(SECOND, NOW(), t.end_time)
+        ELSE 0  -- 已结束：返回0
+        END as taskDuration
+
+        FROM zynn_task t
+        <where>
+
+            t.merchant_id = #{param.merchantId}
+
+            <if test="param.status != null">
+                <choose>
+                    <when test="param.status == 1">
+                        AND NOW() &gt;= t.start_time AND NOW() &lt;= t.end_time and t.is_deleted = 0
+                    </when>
+                    <when test="param.status == 2">
+                        AND (NOW() &gt; t.end_time OR t.is_deleted = 1)
+                    </when>
+                </choose>
+            </if>
+        <if test="param.taskCondition != null and param.taskCondition != ''">
+            AND (
+            t.task_condition LIKE CONCAT('%', #{param.taskCondition}, '%')
+            )
+        </if>
+        </where>
+        ORDER BY t.create_time DESC
+    </select>
+
+    <!-- 统计进行中任务数量 -->
+    <select id="countRunningTasks" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM zynn_task t
+        WHERE t.merchant_id = #{merchantId}
+          AND NOW() &gt;= t.start_time
+          AND NOW() &lt;= t.end_time
+          AND t.is_deleted = 0
+
+    </select>
+
+    <!-- 统计总任务数量 -->
+    <select id="countTotalTasks" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM zynn_task t
+        WHERE t.merchant_id = #{merchantId}
+          AND ((NOW() &gt;= t.start_time AND NOW() &lt;= t.end_time AND t.is_deleted = 0)
+            OR (NOW() > t.end_time OR t.is_deleted = 1))
+
+    </select>
+    <select id="selectUserParticipatedTasks" resultType="com.zynn.mrpanda.model.vo.TaskListVO">
+      select
+        t.id,
+        t.product_id,
+        t.product_quantity,
+        tp.completed_quantity
+      from zynn_task t left join
+      zynn_task_participation tp on t.id=tp.task_id
+      where tp.user_id=#{userId} AND  NOW() &gt;= t.start_time AND NOW() &lt;= t.end_time
+      and tp.status= 1 and t.product_id=#{itemId} and t.task_type = 'CONSUMPTION'
+      order by tp.completed_quantity asc
+    </select>
+
+
+</mapper>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.zynn.mrpanda.dao.mapper.MerchantMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.zynn.mrpanda.model.entity.Merchant">
+        <id column="id" property="id"/>
+        <result column="uid" property="uid"/>
+        <result column="account_id" property="accountId"/>
+        <result column="merchant_name" property="merchantName"/>
+        <result column="contact_name" property="contactName"/>
+        <result column="merchant_type" property="merchantType"/>
+        <result column="business_license" property="businessLicense"/>
+        <result column="address" property="address"/>
+        <result column="description" property="description"/>
+        <result column="logo_file_id" property="logoFileId"/>
+        <result column="status" property="status"/>
+        <result column="audit_remark" property="auditRemark"/>
+        <result column="audit_time" property="auditTime"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="phone" property="phone"/>
+        <result column="longitude" property="longitude"/>
+        <result column="latitude" property="latitude"/>
+        <result column="business_hours" property="businessHours"/>
+        <result column="image_file_ids" property="imageFileIds"/>
+        <result column="director" property="director"/>
+        <result column="cover_image" property="coverImage"/>
+        <result column="audit_status" property="auditStatus"/>
+    </resultMap>
+
+    <!-- 查询指定坐标半径内的商家 -->
+    <select id="findMerchantsWithinRadius" resultMap="BaseResultMap">
+        SELECT
+        m.*,
+        (6371 * acos(cos(radians(#{latitude}))
+        * cos(radians(m.latitude))
+        * cos(radians(m.longitude) - radians(#{longitude}))
+        + sin(radians(#{latitude}))
+        * sin(radians(m.latitude)))) AS distance
+        FROM zynn_merchant m inner join zynn_task t on m.account_id = t.merchant_id
+        WHERE m.status = 1
+        AND m.audit_status = 1
+        AND m.longitude IS NOT NULL
+        AND m.latitude IS NOT NULL
+        <if test="merchantType != null and merchantType != ''">
+            AND m.merchant_type = #{merchantType}
+        </if>
+        GROUP BY m.id
+        HAVING distance &lt;= #{radius}
+        ORDER BY distance ASC
+    </select>
+
+</mapper>
